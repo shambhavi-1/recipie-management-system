@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-textBase font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif text-textBase;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-surface/80 backdrop-blur-md border border-borderLight shadow-soft rounded-2xl;
+  }
+  .btn-primary {
+    @apply bg-primary text-white px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:bg-primary/90 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_14px_0_rgba(234,145,33,0.35)];
+  }
+  .btn-secondary {
+    @apply bg-secondary text-white px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:bg-secondary/90 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-outline {
+    @apply border border-borderEm text-textMuted bg-surface px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:border-primary hover:text-primary active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl border border-borderLight bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-300 placeholder:text-textDim text-textBase;
+  }
+  .tag {
+    @apply inline-flex items-center font-mono text-[11px] px-2.5 py-1 rounded-full font-medium tracking-wide;
+  }
+  .tag-amber {
+    @apply bg-[#d4914a1f] text-primary border border-[#d4914a33];
+  }
+  .tag-gray {
+    @apply bg-white/5 text-textMuted border border-borderLight;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d5cfc6; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #b5afa6; }

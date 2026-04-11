@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RecipeHub</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #faf9f6; color: #1a1a18; }
+  h1,h2,h3,.font-display { font-family: 'Playfair Display', serif; }
+
+  .nav-link { transition: color 0.2s; }
+  .nav-link:hover { color: #c8552a; }
+
+  .tab-btn { cursor:pointer; padding:8px 20px; border-radius:99px; font-size:14px; font-weight:500; transition:all 0.2s; border:1.5px solid transparent; }
+  .tab-btn.active { background:#c8552a; color:#fff; }
+  .tab-btn:not(.active) { color:#6b6b65; border-color:#e0ddd6; }
+  .tab-btn:not(.active):hover { border-color:#c8552a; color:#c8552a; }
+
+  .page { display:none; }
+  .page.active { display:block; }
+
+  .recipe-card { background:#fff; border-radius:16px; overflow:hidden; border:1px solid #e8e4dc; transition:transform 0.2s, box-shadow 0.2s; cursor:pointer; }
+  .recipe-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,0,0,0.1); }
+
+  .hero-img { background: linear-gradient(135deg, #2d1b0e 0%, #8b3a1a 50%, #c8552a 100%); }
+  .badge { display:inline-block; padding:3px 10px; border-radius:99px; font-size:11px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; }
+  .badge-coral { background:#fdf0eb; color:#c8552a; }
+  .badge-green { background:#edf7ee; color:#2d7a3a; }
+  .badge-amber { background:#fdf6e3; color:#b07d1a; }
+
+  .sidebar-link { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; color:#5a5a54; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.18s; }
+  .sidebar-link:hover { background:#fdf0eb; color:#c8552a; }
+  .sidebar-link.active { background:#c8552a; color:#fff; }
+  .sidebar-link svg { width:16px; height:16px; flex-shrink:0; }
+
+  .stat-card { background:#fff; border:1px solid #e8e4dc; border-radius:14px; padding:20px; }
+
+  .input-field { width:100%; border:1.5px solid #e0ddd6; border-radius:10px; padding:10px 14px; font-size:14px; font-family:'DM Sans',sans-serif; outline:none; transition:border-color 0.2s; background:#fff; }
+  .input-field:focus { border-color:#c8552a; }
+
+  .btn-primary { background:#c8552a; color:#fff; border:none; border-radius:10px; padding:10px 22px; font-size:14px; font-weight:600; cursor:pointer; transition:background 0.2s; font-family:'DM Sans',sans-serif; }
+  .btn-primary:hover { background:#a83f1c; }
+  .btn-secondary { background:#fff; color:#c8552a; border:1.5px solid #c8552a; border-radius:10px; padding:9px 20px; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+  .btn-secondary:hover { background:#fdf0eb; }
+
+  .table-row:hover td { background:#faf9f6; }
+
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#d5cfc4; border-radius:99px; }
+
+  .slider-wrapper { overflow:hidden; border-radius:20px; background: linear-gradient(135deg,#2d1b0e,#8b3a1a,#c8552a,#e8956a); min-height:380px; position:relative; display:flex; align-items:center; }
+
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:#fff; border-radius:20px; padding:32px; max-width:440px; width:90%; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  .page.active { animation: fadeIn 0.3s ease; }
+
+  .toggle { width:42px; height:24px; background:#d5cfc4; border-radius:99px; position:relative; cursor:pointer; transition:background 0.2s; }
+  .toggle.on { background:#c8552a; }
+  .toggle::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; background:#fff; border-radius:50%; transition:transform 0.2s; }
+  .toggle.on::after { transform:translateX(18px); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="background:#fff;border-bottom:1px solid #e8e4dc;position:sticky;top:0;z-index:50;">
+  <div style="max-width:1200px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:32px;">
+      <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showPage('home')">
+        <div style="width:36px;height:36px;background:#c8552a;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path d="M12 2C9.8 2 8 3.8 8 6v1H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V9a2 2 0 00-2-2h-2V6c0-2.2-1.8-4-4-4zm0 2c1.1 0 2 .9 2 2v1h-4V6c0-1.1.9-2 2-2z" fill="#fff"/></svg>
+        </div>
+        <span style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#1a1a18;">RecipeHub</span>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="tab-btn active" id="nav-home" onclick="showPage('home',this,'nav')">Home</button>
+        <button class="tab-btn" id="nav-recipes" onclick="showPage('recipes',this,'nav')">Recipes</button>
+        <button class="tab-btn" id="nav-dashboard" onclick="showPage('dashboard',this,'nav')">Dashboard</button>
+        <button class="tab-btn" id="nav-admin" onclick="showPage('admin',this,'nav')">Admin</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="position:relative;">
+        <input class="input-field" style="padding-left:36px;width:200px;height:38px;" placeholder="Search recipes…"/>
+        <svg style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9b9b93;" width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <button class="btn-secondary" style="padding:8px 16px;" onclick="openModal('login')">Login</button>
+      <button class="btn-primary" style="padding:8px 16px;">Register</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <!-- Hero Slider -->
+  <div class="slider-wrapper" style="margin:24px;margin-bottom:0;max-width:calc(100% - 48px);">
+    <div style="position:absolute;inset:0;opacity:0.15;background-image:radial-gradient(circle at 20% 50%, #fff 0%, transparent 50%);"></div>
+    <div style="padding:60px 64px;position:relative;z-index:2;max-width:600px;">
+      <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;margin-bottom:16px;display:inline-block;">✦ Featured Recipe</span>
+      <h1 style="font-family:'Playfair Display',serif;font-size:48px;line-height:1.15;color:#fff;font-weight:700;margin-bottom:16px;">Saffron Risotto with Crispy Parmesan</h1>
+      <p style="color:rgba(255,255,255,0.8);font-size:16px;margin-bottom:28px;line-height:1.6;">A luxurious Northern Italian classic, perfected with 24 months aged parmigiano and hand-sourced saffron threads.</p>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:28px;">
+        <span style="color:rgba(255,255,255,0.7);font-size:14px;">⏱ 45 min</span>
+        <span style="color:rgba(255,255,255,0.3);">•</span>
+        <span style="color:rgba(255,255,255,0.7);font-size:14px;">👤 serves 4</span>
+        <span style="color:rgba(255,255,255,0.3);">•</span>
+        <span style="color:rgba(255,255,255,0.7);font-size:14px;">⭐ 4.9</span>
+      </div>
+      <div style="display:flex;gap:12px;">
+        <button class="btn-primary" onclick="showPage('recipes',document.getElementById('nav-recipes'),'nav')">View Recipe →</button>
+        <button style="background:rgba(255,255,255,0.15);color:#fff;border:1.5px solid rgba(255,255,255,0.3);border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;backdrop-filter:blur(4px);">Browse All</button>
+      </div>
+    </div>
+    <div style="position:absolute;right:60px;top:50%;transform:translateY(-50%);display:flex;gap:8px;">
+      <div style="width:10px;height:10px;border-radius:50%;background:#fff;opacity:0.9;"></div>
+      <div style="width:10px;height:10px;border-radius:50%;background:#fff;opacity:0.4;"></div>
+      <div style="width:10px;height:10px;border-radius:50%;background:#fff;opacity:0.4;"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div style="max-width:1200px;margin:0 auto;padding:40px 24px;">
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:40px;">
+      <div>
+        <!-- Category Pills -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px;">
+          <span class="badge badge-coral" style="padding:6px 16px;font-size:13px;cursor:pointer;">All</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🍝 Pasta</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🥗 Salads</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🍰 Desserts</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🍜 Asian</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🥩 Meat</span>
+          <span class="badge" style="background:#f5f0e8;color:#5a5a54;padding:6px 16px;font-size:13px;cursor:pointer;">🌿 Vegan</span>
+        </div>
+
+        <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin-bottom:20px;">Latest Recipes</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:20px;">
+          <!-- Recipe Cards -->
+          <div class="recipe-card">
+            <div style="height:160px;background:linear-gradient(135deg,#8b3a1a,#c8552a);display:flex;align-items:flex-end;padding:14px;">
+              <span class="badge badge-coral">Desserts</span>
+            </div>
+            <div style="padding:16px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:6px;line-height:1.3;">Chocolate Lava Cake with Vanilla Bean Ice Cream</h3>
+              <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;">By <span style="color:#c8552a;font-weight:500;">Chef Maria</span> · 35 min · Serves 2</p>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:#5a5a54;">⭐ 4.8 (124 reviews)</span>
+                <span style="font-size:18px;cursor:pointer;">🔖</span>
+              </div>
+            </div>
+          </div>
+          <div class="recipe-card">
+            <div style="height:160px;background:linear-gradient(135deg,#1a4a2e,#2d7a3a);display:flex;align-items:flex-end;padding:14px;">
+              <span class="badge badge-green">Vegan</span>
+            </div>
+            <div style="padding:16px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:6px;line-height:1.3;">Thai Green Curry with Jasmine Rice & Tofu</h3>
+              <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;">By <span style="color:#c8552a;font-weight:500;">Alex Chen</span> · 25 min · Serves 4</p>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:#5a5a54;">⭐ 4.7 (89 reviews)</span>
+                <span style="font-size:18px;cursor:pointer;">🔖</span>
+              </div>
+            </div>
+          </div>
+          <div class="recipe-card">
+            <div style="height:160px;background:linear-gradient(135deg,#2a1a3a,#6b3d8a);display:flex;align-items:flex-end;padding:14px;">
+              <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">Pasta</span>
+            </div>
+            <div style="padding:16px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:6px;line-height:1.3;">Black Truffle Tagliatelle with Aged Parmesan</h3>
+              <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;">By <span style="color:#c8552a;font-weight:500;">Luca Romano</span> · 20 min · Serves 2</p>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:#5a5a54;">⭐ 5.0 (56 reviews)</span>
+                <span style="font-size:18px;cursor:pointer;">🔖</span>
+              </div>
+            </div>
+          </div>
+          <div class="recipe-card">
+            <div style="height:160px;background:linear-gradient(135deg,#1a2a4a,#2d5a8a);display:flex;align-items:flex-end;padding:14px;">
+              <span class="badge badge-amber">Seafood</span>
+            </div>
+            <div style="padding:16px;">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:6px;line-height:1.3;">Miso-Glazed Salmon with Sesame Bok Choy</h3>
+              <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;">By <span style="color:#c8552a;font-weight:500;">Yuki Tanaka</span> · 30 min · Serves 3</p>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:#5a5a54;">⭐ 4.9 (201 reviews)</span>
+                <span style="font-size:18px;cursor:pointer;">🔖</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subscribe -->
+        <div style="margin-top:36px;background:linear-gradient(135deg,#fdf0eb,#fff8f4);border:1px solid #f0ddd5;border-radius:16px;padding:28px;display:flex;align-items:center;gap:24px;">
+          <div style="flex:1;">
+            <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:6px;">Get fresh recipes weekly</h3>
+            <p style="font-size:14px;color:#9b9b93;">Join 12,000+ food lovers. No spam, only deliciousness.</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input class="input-field" style="width:220px;" placeholder="your@email.com"/>
+            <button class="btn-primary">Subscribe</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div>
+        <!-- Popular Authors -->
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:20px;margin-bottom:20px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin-bottom:16px;">Popular Authors</h3>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#fdf0eb;display:flex;align-items:center;justify-content:center;font-weight:700;color:#c8552a;font-size:14px;flex-shrink:0;">CM</div>
+              <div style="flex:1;min-width:0;">
+                <p style="font-weight:600;font-size:14px;color:#1a1a18;">Chef Maria</p>
+                <p style="font-size:12px;color:#9b9b93;">48 recipes · 3.2k followers</p>
+              </div>
+              <button class="btn-secondary" style="padding:5px 12px;font-size:12px;">Follow</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#edf7ee;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2d7a3a;font-size:14px;flex-shrink:0;">AC</div>
+              <div style="flex:1;min-width:0;">
+                <p style="font-weight:600;font-size:14px;color:#1a1a18;">Alex Chen</p>
+                <p style="font-size:12px;color:#9b9b93;">31 recipes · 1.8k followers</p>
+              </div>
+              <button class="btn-secondary" style="padding:5px 12px;font-size:12px;">Follow</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#f5f0e8;display:flex;align-items:center;justify-content:center;font-weight:700;color:#5a5a54;font-size:14px;flex-shrink:0;">LR</div>
+              <div style="flex:1;min-width:0;">
+                <p style="font-weight:600;font-size:14px;color:#1a1a18;">Luca Romano</p>
+                <p style="font-size:12px;color:#9b9b93;">22 recipes · 940 followers</p>
+              </div>
+              <button class="btn-secondary" style="padding:5px 12px;font-size:12px;">Follow</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Widget -->
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:20px;margin-bottom:20px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin-bottom:16px;">Community Stats</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="text-align:center;padding:14px;background:#faf9f6;border-radius:12px;">
+              <p style="font-size:22px;font-weight:700;color:#c8552a;font-family:'Playfair Display',serif;">4.2k</p>
+              <p style="font-size:12px;color:#9b9b93;margin-top:2px;">Recipes</p>
+            </div>
+            <div style="text-align:center;padding:14px;background:#faf9f6;border-radius:12px;">
+              <p style="font-size:22px;font-weight:700;color:#c8552a;font-family:'Playfair Display',serif;">18k</p>
+              <p style="font-size:12px;color:#9b9b93;margin-top:2px;">Members</p>
+            </div>
+            <div style="text-align:center;padding:14px;background:#faf9f6;border-radius:12px;">
+              <p style="font-size:22px;font-weight:700;color:#c8552a;font-family:'Playfair Display',serif;">94k</p>
+              <p style="font-size:12px;color:#9b9b93;margin-top:2px;">Reviews</p>
+            </div>
+            <div style="text-align:center;padding:14px;background:#faf9f6;border-radius:12px;">
+              <p style="font-size:22px;font-weight:700;color:#c8552a;font-family:'Playfair Display',serif;">12k</p>
+              <p style="font-size:12px;color:#9b9b93;margin-top:2px;">Subscribers</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Social -->
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:20px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin-bottom:16px;">Follow Us</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#faf9f6;border-radius:10px;">
+              <span style="font-size:14px;font-weight:500;">📘 Facebook</span>
+              <span style="font-size:13px;color:#c8552a;font-weight:600;">24.5k</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#faf9f6;border-radius:10px;">
+              <span style="font-size:14px;font-weight:500;">📸 Instagram</span>
+              <span style="font-size:13px;color:#c8552a;font-weight:600;">41.2k</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#faf9f6;border-radius:10px;">
+              <span style="font-size:14px;font-weight:500;">🐦 Twitter</span>
+              <span style="font-size:13px;color:#c8552a;font-weight:600;">9.8k</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECIPES PAGE -->
+<div id="page-recipes" class="page">
+  <div style="max-width:1200px;margin:0 auto;padding:40px 24px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:32px;">
+      <div>
+        <h1 style="font-family:'Playfair Display',serif;font-size:36px;font-weight:700;margin-bottom:8px;">All Recipes</h1>
+        <p style="color:#9b9b93;font-size:15px;">Discover 4,200+ hand-crafted recipes from our community</p>
+      </div>
+      <button class="btn-primary" onclick="showPage('dashboard',document.getElementById('nav-dashboard'),'nav');switchDash('add')">+ Add Recipe</button>
+    </div>
+
+    <!-- Filters -->
+    <div style="background:#fff;border:1px solid #e8e4dc;border-radius:14px;padding:20px;margin-bottom:28px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+      <div style="flex:1;min-width:200px;position:relative;">
+        <input class="input-field" placeholder="Search by name or ingredient…" style="padding-left:36px;"/>
+        <svg style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9b9b93;" width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <select class="input-field" style="width:160px;">
+        <option>All Categories</option>
+        <option>Pasta</option>
+        <option>Desserts</option>
+        <option>Asian</option>
+        <option>Vegan</option>
+        <option>Seafood</option>
+      </select>
+      <select class="input-field" style="width:140px;">
+        <option>Cook Time</option>
+        <option>Under 15 min</option>
+        <option>Under 30 min</option>
+        <option>Under 1 hr</option>
+      </select>
+      <select class="input-field" style="width:140px;">
+        <option>Sort: Newest</option>
+        <option>Most Popular</option>
+        <option>Top Rated</option>
+      </select>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#8b3a1a,#c8552a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">45 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge badge-coral">Italian</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Saffron Risotto with Crispy Parmesan</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Luxurious Northern Italian classic made with aged parmigiano and hand-sourced saffron threads.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#fdf0eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#c8552a;">CM</div>
+              <span style="font-size:13px;color:#5a5a54;">Chef Maria</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 4.9</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#1a4a2e,#2d7a3a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">25 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge badge-green">Vegan</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Thai Green Curry with Jasmine Rice & Tofu</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Fragrant coconut milk curry with vibrant seasonal vegetables and silken tofu.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#edf7ee;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#2d7a3a;">AC</div>
+              <span style="font-size:13px;color:#5a5a54;">Alex Chen</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 4.7</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#1a2a4a,#2d5a8a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">30 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge badge-amber">Seafood</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Miso-Glazed Salmon with Sesame Bok Choy</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Umami-rich marinade caramelizes beautifully. Ready in 30 minutes for a weeknight dinner.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#fdf6e3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#b07d1a;">YT</div>
+              <span style="font-size:13px;color:#5a5a54;">Yuki Tanaka</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 4.9</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#3a1a2a,#8a3a6a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">35 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">Desserts</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Chocolate Lava Cake with Vanilla Ice Cream</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Impossibly gooey center, crisp chocolate shell. The dinner party showstopper.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#fdf0eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#c8552a;">CM</div>
+              <span style="font-size:13px;color:#5a5a54;">Chef Maria</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 4.8</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#2a1a0a,#8b5a1a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">20 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge badge-amber">Pasta</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Black Truffle Tagliatelle with Aged Parmesan</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Restaurant-quality in 20 minutes. Just four ingredients, maximum flavor.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#f5f0e8;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#5a5a54;">LR</div>
+              <span style="font-size:13px;color:#5a5a54;">Luca Romano</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 5.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recipe-card">
+        <div style="height:180px;background:linear-gradient(135deg,#0a2a1a,#1a5a3a);position:relative;">
+          <div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;">15 min</div>
+          <div style="position:absolute;bottom:12px;left:12px;"><span class="badge badge-green">Salad</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.35;">Burrata & Heirloom Tomato with Basil Oil</h3>
+          <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;line-height:1.5;">Summer on a plate. Creamy burrata, peak-season tomatoes, cold-pressed basil oil.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:#edf7ee;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#2d7a3a;">AC</div>
+              <span style="font-size:13px;color:#5a5a54;">Alex Chen</span>
+            </div>
+            <span style="font-size:13px;color:#5a5a54;">⭐ 4.6</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:36px;">
+      <button style="width:36px;height:36px;border-radius:8px;border:1px solid #e8e4dc;background:#fff;cursor:pointer;font-size:14px;">‹</button>
+      <button style="width:36px;height:36px;border-radius:8px;border:none;background:#c8552a;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">1</button>
+      <button style="width:36px;height:36px;border-radius:8px;border:1px solid #e8e4dc;background:#fff;cursor:pointer;font-size:14px;">2</button>
+      <button style="width:36px;height:36px;border-radius:8px;border:1px solid #e8e4dc;background:#fff;cursor:pointer;font-size:14px;">3</button>
+      <button style="width:36px;height:36px;border-radius:8px;border:1px solid #e8e4dc;background:#fff;cursor:pointer;font-size:14px;">›</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER DASHBOARD -->
+<div id="page-dashboard" class="page">
+  <div style="max-width:1200px;margin:0 auto;padding:40px 24px;display:grid;grid-template-columns:220px 1fr;gap:28px;">
+    <!-- Sidebar -->
+    <div>
+      <!-- Profile -->
+      <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:20px;text-align:center;margin-bottom:16px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:#fdf0eb;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#c8552a;margin:0 auto 12px;">CM</div>
+        <p style="font-weight:600;font-size:15px;margin-bottom:2px;">Chef Maria</p>
+        <p style="font-size:13px;color:#9b9b93;margin-bottom:12px;">@chefmaria · Italy</p>
+        <div style="display:flex;justify-content:center;gap:16px;">
+          <div><p style="font-size:16px;font-weight:700;color:#1a1a18;">48</p><p style="font-size:11px;color:#9b9b93;">Recipes</p></div>
+          <div style="width:1px;background:#e8e4dc;"></div>
+          <div><p style="font-size:16px;font-weight:700;color:#1a1a18;">3.2k</p><p style="font-size:11px;color:#9b9b93;">Followers</p></div>
+        </div>
+      </div>
+      <!-- Nav -->
+      <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;">
+        <div class="sidebar-link active" id="dash-my-recipes" onclick="switchDash('my-recipes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C9.8 2 8 3.8 8 6v1H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V9a2 2 0 00-2-2h-2V6c0-2.2-1.8-4-4-4z"/></svg>
+          My Recipes
+        </div>
+        <div class="sidebar-link" id="dash-add" onclick="switchDash('add')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>
+          Add Recipe
+        </div>
+        <div class="sidebar-link" id="dash-settings" onclick="switchDash('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Settings
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Main -->
+    <div>
+      <!-- My Recipes panel -->
+      <div id="dp-my-recipes">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <h2 style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;">My Recipes</h2>
+          <button class="btn-primary" onclick="switchDash('add')">+ New Recipe</button>
+        </div>
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;overflow:hidden;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="background:#faf9f6;">
+              <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Recipe</th>
+              <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Category</th>
+              <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Status</th>
+              <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Views</th>
+              <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;"></th>
+            </tr></thead>
+            <tbody>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:16px 20px;"><p style="font-weight:500;font-size:14px;">Saffron Risotto</p><p style="font-size:12px;color:#9b9b93;">45 min · Serves 4</p></td>
+                <td style="padding:16px 20px;"><span class="badge badge-coral">Italian</span></td>
+                <td style="padding:16px 20px;"><span class="badge badge-green">Published</span></td>
+                <td style="padding:16px 20px;font-size:14px;color:#5a5a54;">12,489</td>
+                <td style="padding:16px 20px;text-align:right;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:16px 20px;"><p style="font-weight:500;font-size:14px;">Chocolate Lava Cake</p><p style="font-size:12px;color:#9b9b93;">35 min · Serves 2</p></td>
+                <td style="padding:16px 20px;"><span class="badge badge-amber">Desserts</span></td>
+                <td style="padding:16px 20px;"><span class="badge badge-green">Published</span></td>
+                <td style="padding:16px 20px;font-size:14px;color:#5a5a54;">8,201</td>
+                <td style="padding:16px 20px;text-align:right;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:16px 20px;"><p style="font-weight:500;font-size:14px;">Truffle Arancini</p><p style="font-size:12px;color:#9b9b93;">60 min · Serves 6</p></td>
+                <td style="padding:16px 20px;"><span class="badge badge-coral">Italian</span></td>
+                <td style="padding:16px 20px;"><span class="badge" style="background:#fdf6e3;color:#b07d1a;">Pending</span></td>
+                <td style="padding:16px 20px;font-size:14px;color:#9b9b93;">—</td>
+                <td style="padding:16px 20px;text-align:right;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Add Recipe panel -->
+      <div id="dp-add" style="display:none;">
+        <h2 style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:20px;">Add New Recipe</h2>
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:18px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Recipe Title *</label><input class="input-field" placeholder="e.g. Classic Margherita Pizza"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Category *</label>
+              <select class="input-field"><option>Select category</option><option>Pasta</option><option>Desserts</option><option>Asian</option><option>Vegan</option><option>Seafood</option></select>
+            </div>
+          </div>
+          <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Description</label><textarea class="input-field" rows="3" placeholder="Describe your recipe…" style="resize:vertical;line-height:1.6;"></textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Cook Time</label><input class="input-field" placeholder="e.g. 45 minutes"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Serves</label><input class="input-field" placeholder="e.g. 4 people"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Difficulty</label>
+              <select class="input-field"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+            </div>
+          </div>
+          <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Ingredients</label><textarea class="input-field" rows="4" placeholder="List each ingredient on a new line…" style="resize:vertical;line-height:1.6;font-family:monospace;font-size:13px;"></textarea></div>
+          <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Video URL (optional)</label><input class="input-field" placeholder="https://youtube.com/…"/></div>
+          <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Meta Keywords (SEO)</label><input class="input-field" placeholder="risotto, saffron, italian, dinner…"/></div>
+          <!-- Image Upload -->
+          <div>
+            <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Images</label>
+            <div style="border:2px dashed #e0ddd6;border-radius:12px;padding:32px;text-align:center;cursor:pointer;transition:border-color 0.2s;" onmouseenter="this.style.borderColor='#c8552a'" onmouseleave="this.style.borderColor='#e0ddd6'">
+              <p style="font-size:24px;margin-bottom:8px;">📷</p>
+              <p style="font-size:14px;font-weight:500;color:#5a5a54;">Drop images here or <span style="color:#c8552a;">browse</span></p>
+              <p style="font-size:12px;color:#9b9b93;margin-top:4px;">PNG, JPG up to 10MB each · Unlimited uploads</p>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:12px;padding-top:8px;border-top:1px solid #f0ece4;">
+            <button class="btn-secondary" onclick="switchDash('my-recipes')">Cancel</button>
+            <button class="btn-primary">Publish Recipe</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings panel -->
+      <div id="dp-settings" style="display:none;">
+        <h2 style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:20px;">Profile Settings</h2>
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:18px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Full Name</label><input class="input-field" value="Maria Conti"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Username</label><input class="input-field" value="chefmaria"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Email</label><input class="input-field" value="maria@example.com"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Country</label><input class="input-field" value="Italy"/></div>
+            <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Gender</label>
+              <select class="input-field"><option>Female</option><option>Male</option><option>Prefer not to say</option></select>
+            </div>
+          </div>
+          <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Bio</label><textarea class="input-field" rows="3" style="resize:vertical;line-height:1.6;">Professional chef with 15 years of experience in Italian cuisine. Sharing my family recipes with the world.</textarea></div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="page-admin" class="page">
+  <div style="max-width:1280px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:220px 1fr;gap:28px;">
+    <!-- Admin Sidebar -->
+    <div style="background:#1a1a18;border-radius:16px;padding:16px;height:fit-content;position:sticky;top:84px;">
+      <p style="font-size:11px;font-weight:700;color:#5a5a54;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;padding:0 8px;">Admin Panel</p>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div class="sidebar-link" style="color:#b0b0a8;" id="adm-overview" onclick="switchAdmin('overview')" onmouseenter="this.style.background='rgba(200,85,42,0.15)';this.style.color='#e8856a'" onmouseleave="restoreAdminLink(this,'overview')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </div>
+        <div class="sidebar-link" style="color:#b0b0a8;" id="adm-recipes" onclick="switchAdmin('recipes')" onmouseenter="this.style.background='rgba(200,85,42,0.15)';this.style.color='#e8856a'" onmouseleave="restoreAdminLink(this,'recipes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C9.8 2 8 3.8 8 6v1H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V9a2 2 0 00-2-2h-2V6c0-2.2-1.8-4-4-4z"/></svg>
+          Manage Recipes
+        </div>
+        <div class="sidebar-link" style="color:#b0b0a8;" id="adm-members" onclick="switchAdmin('members')" onmouseenter="this.style.background='rgba(200,85,42,0.15)';this.style.color='#e8856a'" onmouseleave="restoreAdminLink(this,'members')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          Members
+        </div>
+        <div class="sidebar-link" style="color:#b0b0a8;" id="adm-settings" onclick="switchAdmin('settings')" onmouseenter="this.style.background='rgba(200,85,42,0.15)';this.style.color='#e8856a'" onmouseleave="restoreAdminLink(this,'settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Site Settings
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Content -->
+    <div>
+      <!-- Overview -->
+      <div id="ap-overview">
+        <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin-bottom:20px;">Dashboard Overview</h2>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+          <div class="stat-card">
+            <p style="font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Total Recipes</p>
+            <p style="font-size:28px;font-weight:700;font-family:'Playfair Display',serif;color:#c8552a;">4,218</p>
+            <p style="font-size:12px;color:#2d7a3a;margin-top:4px;">↑ 12% this month</p>
+          </div>
+          <div class="stat-card">
+            <p style="font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Members</p>
+            <p style="font-size:28px;font-weight:700;font-family:'Playfair Display',serif;color:#c8552a;">18,402</p>
+            <p style="font-size:12px;color:#2d7a3a;margin-top:4px;">↑ 8% this month</p>
+          </div>
+          <div class="stat-card">
+            <p style="font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Pending Approval</p>
+            <p style="font-size:28px;font-weight:700;font-family:'Playfair Display',serif;color:#b07d1a;">24</p>
+            <p style="font-size:12px;color:#9b9b93;margin-top:4px;">Needs review</p>
+          </div>
+          <div class="stat-card">
+            <p style="font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Subscribers</p>
+            <p style="font-size:28px;font-weight:700;font-family:'Playfair Display',serif;color:#c8552a;">12,041</p>
+            <p style="font-size:12px;color:#2d7a3a;margin-top:4px;">↑ 340 this week</p>
+          </div>
+        </div>
+
+        <!-- Pending recipes -->
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;overflow:hidden;">
+          <div style="padding:18px 20px;border-bottom:1px solid #f0ece4;display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="font-size:16px;font-weight:600;">Pending Recipe Approvals</h3>
+            <span class="badge badge-amber">24 pending</span>
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="background:#faf9f6;">
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Recipe</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Author</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Submitted</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+            </tr></thead>
+            <tbody>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;font-size:14px;font-weight:500;">Truffle Arancini Balls</td>
+                <td style="padding:14px 20px;font-size:14px;color:#5a5a54;">Chef Maria</td>
+                <td style="padding:14px 20px;font-size:13px;color:#9b9b93;">2 hours ago</td>
+                <td style="padding:14px 20px;">
+                  <button class="btn-primary" style="padding:6px 14px;font-size:12px;margin-right:6px;">✓ Approve</button>
+                  <button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;">✗ Reject</button>
+                </td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;font-size:14px;font-weight:500;">Smoked Brisket Tacos</td>
+                <td style="padding:14px 20px;font-size:14px;color:#5a5a54;">Yuki Tanaka</td>
+                <td style="padding:14px 20px;font-size:13px;color:#9b9b93;">5 hours ago</td>
+                <td style="padding:14px 20px;">
+                  <button class="btn-primary" style="padding:6px 14px;font-size:12px;margin-right:6px;">✓ Approve</button>
+                  <button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;">✗ Reject</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recipes admin -->
+      <div id="ap-recipes" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">Manage Recipes</h2>
+        </div>
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid #f0ece4;display:flex;gap:12px;">
+            <input class="input-field" placeholder="Search recipes…" style="max-width:280px;"/>
+            <select class="input-field" style="width:140px;"><option>All Status</option><option>Published</option><option>Pending</option><option>Hidden</option></select>
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="background:#faf9f6;">
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Recipe</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Category</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Visible</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+            </tr></thead>
+            <tbody>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;"><p style="font-size:14px;font-weight:500;">Saffron Risotto</p><p style="font-size:12px;color:#9b9b93;">by Chef Maria</p></td>
+                <td style="padding:14px 20px;"><span class="badge badge-coral">Italian</span></td>
+                <td style="padding:14px 20px;"><div class="toggle on" onclick="this.classList.toggle('on')"></div></td>
+                <td style="padding:14px 20px;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;"><p style="font-size:14px;font-weight:500;">Thai Green Curry</p><p style="font-size:12px;color:#9b9b93;">by Alex Chen</p></td>
+                <td style="padding:14px 20px;"><span class="badge badge-green">Vegan</span></td>
+                <td style="padding:14px 20px;"><div class="toggle on" onclick="this.classList.toggle('on')"></div></td>
+                <td style="padding:14px 20px;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;"><p style="font-size:14px;font-weight:500;">Truffle Arancini</p><p style="font-size:12px;color:#9b9b93;">by Chef Maria</p></td>
+                <td style="padding:14px 20px;"><span class="badge badge-coral">Italian</span></td>
+                <td style="padding:14px 20px;"><div class="toggle" onclick="this.classList.toggle('on')"></div></td>
+                <td style="padding:14px 20px;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Members admin -->
+      <div id="ap-members" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">Manage Members</h2>
+          <button class="btn-primary">+ Add Member</button>
+        </div>
+        <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid #f0ece4;">
+            <input class="input-field" placeholder="Search members…" style="max-width:280px;"/>
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="background:#faf9f6;">
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Member</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Role</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Recipes</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Joined</th>
+              <th style="padding:12px 20px;text-align:left;font-size:12px;font-weight:600;color:#9b9b93;text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+            </tr></thead>
+            <tbody>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;"><div style="display:flex;align-items:center;gap:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#fdf0eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#c8552a;">CM</div><div><p style="font-size:14px;font-weight:500;">Chef Maria</p><p style="font-size:12px;color:#9b9b93;">maria@example.com</p></div></div></td>
+                <td style="padding:14px 20px;"><span class="badge" style="background:#fdf6e3;color:#b07d1a;">Admin</span></td>
+                <td style="padding:14px 20px;font-size:14px;color:#5a5a54;">48</td>
+                <td style="padding:14px 20px;font-size:13px;color:#9b9b93;">Jan 2023</td>
+                <td style="padding:14px 20px;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+              <tr class="table-row" style="border-top:1px solid #f0ece4;">
+                <td style="padding:14px 20px;"><div style="display:flex;align-items:center;gap:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#edf7ee;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#2d7a3a;">AC</div><div><p style="font-size:14px;font-weight:500;">Alex Chen</p><p style="font-size:12px;color:#9b9b93;">alex@example.com</p></div></div></td>
+                <td style="padding:14px 20px;"><span class="badge badge-green">Member</span></td>
+                <td style="padding:14px 20px;font-size:14px;color:#5a5a54;">31</td>
+                <td style="padding:14px 20px;font-size:13px;color:#9b9b93;">Mar 2023</td>
+                <td style="padding:14px 20px;"><button class="btn-secondary" style="padding:5px 12px;font-size:12px;margin-right:6px;">Edit</button><button style="background:#fff7f5;color:#c8552a;border:1px solid #f0ddd5;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">Delete</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Site settings admin -->
+      <div id="ap-settings" style="display:none;">
+        <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin-bottom:20px;">Site Settings</h2>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:24px;">
+            <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f0ece4;">General</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Site Name</label><input class="input-field" value="RecipeHub"/></div>
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Timezone</label><select class="input-field"><option>UTC+0</option><option>UTC+5:30 (IST)</option><option>UTC-5 (EST)</option></select></div>
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Site Description</label><input class="input-field" value="A community of food lovers sharing amazing recipes."/></div>
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Contact Email</label><input class="input-field" value="hello@recipehub.com"/></div>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:24px;">
+            <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f0ece4;">SEO & Analytics</h3>
+            <div style="display:grid;grid-template-columns:1fr;gap:16px;">
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Meta Keywords</label><input class="input-field" value="recipes, cooking, food, chef, homemade"/></div>
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Google Analytics ID</label><input class="input-field" placeholder="G-XXXXXXXXXX"/></div>
+              <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Google Recaptcha Key</label><input class="input-field" placeholder="6Le…"/></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn-primary">Save All Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="modal-login" onclick="if(event.target===this)closeModal('login')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <h2 style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;">Welcome back</h2>
+      <span style="cursor:pointer;font-size:20px;color:#9b9b93;" onclick="closeModal('login')">✕</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Email</label><input class="input-field" type="email" placeholder="your@email.com"/></div>
+      <div><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#5a5a54;">Password</label><input class="input-field" type="password" placeholder="••••••••"/></div>
+      <div style="text-align:right;"><a href="#" style="font-size:13px;color:#c8552a;text-decoration:none;">Forgot password?</a></div>
+      <button class="btn-primary" style="width:100%;padding:12px;" onclick="closeModal('login');showPage('dashboard',document.getElementById('nav-dashboard'),'nav')">Login</button>
+      <p style="text-align:center;font-size:13px;color:#9b9b93;">Don't have an account? <a href="#" style="color:#c8552a;text-decoration:none;font-weight:600;">Register</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function showPage(id, btn, group) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (group === 'nav') {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+}
+
+function switchDash(panel) {
+  ['my-recipes','add','settings'].forEach(p => {
+    document.getElementById('dp-' + p).style.display = 'none';
+    const link = document.getElementById('dash-' + p);
+    if (link) { link.classList.remove('active'); }
+  });
+  document.getElementById('dp-' + panel).style.display = 'block';
+  const active = document.getElementById('dash-' + panel);
+  if (active) active.classList.add('active');
+}
+
+function switchAdmin(panel) {
+  ['overview','recipes','members','settings'].forEach(p => {
+    document.getElementById('ap-' + p).style.display = 'none';
+  });
+  document.getElementById('ap-' + panel).style.display = 'block';
+}
+
+function restoreAdminLink(el, id) {
+  el.style.background = '';
+  el.style.color = '#b0b0a8';
+}
+
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('open');
+}
+</script>
+</body>
+</html>
