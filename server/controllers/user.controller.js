@@ -6,9 +6,9 @@ const { success } = require('../utils/apiResponse');
 const cloudinary = require('../config/cloudinary');
 
 // Check if Cloudinary is configured
-const hasCloudinaryConfig = process.env.CLOUDINARY_CLOUD_NAME && 
-                           process.env.CLOUDINARY_API_KEY && 
-                           process.env.CLOUDINARY_API_SECRET;
+const hasCloudinaryConfig = process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET;
 
 const getProfile = async (req, res, next) => {
   try {
@@ -63,7 +63,6 @@ const getBookmarks = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id).populate({
       path: 'bookmarks',
-      match: { status: 'published' },
       populate: [
         { path: 'author', select: 'displayName avatar' },
         { path: 'category', select: 'name slug icon color' },
@@ -91,6 +90,15 @@ const toggleBookmark = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+const checkBookmark = async (req, res, next) => {
+  try {
+    const { recipeId } = req.params;
+    const user = await User.findById(req.user._id);
+    const isBookmarked = user.bookmarks.some(id => id.toString() === recipeId);
+    return success(res, { data: { isBookmarked } });
+  } catch (err) { next(err); }
+};
+
 const deleteAccount = async (req, res, next) => {
   try {
     const Session = require('../models/Session.model');
@@ -101,4 +109,49 @@ const deleteAccount = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getProfile, updateProfile, changePassword, getBookmarks, toggleBookmark, deleteAccount };
+/** GET /users/u/:username — public profile (no auth) */
+const getPublicProfile = async (req, res, next) => {
+  try {
+    const user = await User.findOne({ username: req.params.username })
+      .select('displayName username avatar bio followerCount followingCount socialLinks createdAt')
+      .lean();
+    if (!user) return res.status(404).json({ success: false, error: { message: 'User not found' } });
+    const recipeCount = await Recipe.countDocuments({ author: user._id, status: 'published' });
+    return success(res, { data: { user: { ...user, recipeCount } } });
+  } catch (err) { next(err); }
+};
+
+/** GET /users/u/:username/recipes — published recipes by user (no auth) */
+const getPublicUserRecipes = async (req, res, next) => {
+  try {
+    const user = await User.findOne({ username: req.params.username }).select('_id').lean();
+    if (!user) return res.status(404).json({ success: false, error: { message: 'User not found' } });
+
+    const page  = Math.max(1, parseInt(req.query.page)  || 1);
+    const limit = Math.min(50, parseInt(req.query.limit) || 12);
+    const skip  = (page - 1) * limit;
+
+    const [recipes, total] = await Promise.all([
+      Recipe.find({ author: user._id, status: 'published' })
+        .populate('author', 'displayName avatar username')
+        .populate('category', 'name slug icon color')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Recipe.countDocuments({ author: user._id, status: 'published' }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: recipes,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (err) { next(err); }
+};
+
+module.exports = {
+  getProfile, updateProfile, changePassword,
+  getBookmarks, toggleBookmark, checkBookmark,
+  deleteAccount, getPublicProfile, getPublicUserRecipes,
+};

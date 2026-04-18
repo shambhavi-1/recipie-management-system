@@ -1,36 +1,38 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { HiOutlineEnvelope, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeSlash, HiOutlineUser } from 'react-icons/hi2';
+import {
+  HiOutlineEnvelope,
+  HiOutlineLockClosed,
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+  HiOutlineUser,
+  HiArrowLeft
+} from 'react-icons/hi2';
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
-  
+
   const { login, register, user } = useAuth();
   const navigate = useNavigate();
-  
-  // Redirect if already logged in
+
   useEffect(() => {
     if (user) {
-      if (user.role === 'admin') {
-        navigate('/admin', { replace: true });
-      } else {
-        navigate('/explore', { replace: true });
-      }
+      navigate(user.role === 'admin' ? '/admin' : '/explore', { replace: true });
     }
   }, [user, navigate]);
-  
+
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ displayName: '', email: '', password: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
 
-  // Switch mode logic
-  const toggleMode = (newMode) => {
+  const toggleMode = () => {
+    const newMode = mode === 'login' ? 'register' : 'login';
     setMode(newMode);
     setError('');
     setForm({ displayName: '', email: '', password: '', confirmPassword: '' });
@@ -39,6 +41,19 @@ const Auth = () => {
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError('');
+  };
+
+  const getErrorMessage = (err) => {
+    const code = err?.response?.data?.error?.code || '';
+    const msg  = err?.response?.data?.error?.message || '';
+    const map = {
+      INVALID_CREDENTIALS: 'Incorrect email or password. Please try again.',
+      DUPLICATE_EMAIL:     'An account with this email already exists.',
+      ACCOUNT_SUSPENDED:   'Your account has been suspended. Contact support.',
+      VALIDATION_ERROR:    msg || 'Please check your inputs and try again.',
+      RATE_LIMIT_EXCEEDED: 'Too many attempts. Please wait a moment and try again.',
+    };
+    return map[code] || msg || 'Something went wrong. Please try again.';
   };
 
   const handleSubmit = async (e) => {
@@ -53,209 +68,231 @@ const Auth = () => {
           setLoading(false);
           return;
         }
-        if (form.password.length < 6) {
-          setError('Password must be at least 6 characters.');
-          setLoading(false);
-          return;
-        }
-        
-        const res = await register({ displayName: form.displayName, email: form.email, password: form.password, confirmPassword: form.confirmPassword });
+        const res = await register({
+          displayName: form.displayName,
+          email: form.email,
+          password: form.password,
+          confirmPassword: form.confirmPassword
+        });
         if (res.success) {
-          toast.success('Account created! Logging you in...');
-          const loginRes = await login({ email: form.email, password: form.password });
-          if (loginRes.success) {
-            navigate('/');
-          } else {
-            toggleMode('login'); // Fallback if auto-login fails
-          }
+          toast.success('Welcome to the community! 🎉');
         } else {
-          setError(res.error?.message || 'Registration failed.');
+          setError(res.error?.message || 'Registration failed. Please try again.');
         }
       } else {
-        // Login
         const res = await login({ email: form.email, password: form.password });
         if (res.success) {
-          toast.success('Welcome back!');
-          // Check if user is admin and redirect accordingly
-          const loggedInUser = res.data?.user || res.data;
-          if (loggedInUser?.role === 'admin') {
-            navigate('/admin');
-          } else {
-            navigate('/explore');
-          }
+          toast.success('Welcome back! 👋');
         } else {
-          setError(res.error?.message || 'Invalid credentials.');
+          setError(res.error?.message || 'Login failed. Please try again.');
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error?.message || `${mode === 'login' ? 'Login' : 'Registration'} failed. Please try again.`);
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const variants = {
-    hidden: { opacity: 0, x: mode === 'login' ? -20 : 20 },
-    visible: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: mode === 'login' ? 20 : -20 }
-  };
+  const images = [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&q=80&w=400",
+    "https://images.unsplash.com/photo-1473093226795-af9932fe5856?auto=format&fit=crop&q=80&w=400",
+    "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&q=80&w=400",
+    "https://plus.unsplash.com/premium_photo-1695756121533-3f60bee7ba7b?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&q=80&w=400",
+    "https://plus.unsplash.com/premium_photo-1661419883163-bb4df1c10109?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&q=80&w=400",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=400",
+    "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&q=80&w=400",
+  ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Top orange band */}
-      <div className="bg-primary h-48 relative flex items-end justify-center pb-0">
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.5 }}
-          className="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-lg absolute -bottom-10 border-4 border-white"
-        >
-          <span className="text-3xl">{mode === 'login' ? '🍳' : '👨‍🍳'}</span>
-        </motion.div>
-      </div>
+    <div className="min-h-screen bg-white flex overflow-hidden">
+      {/* --- Left Side: Form --- */}
+      <div className="w-full lg:w-[45%] flex flex-col justify-center px-8 md:px-16 lg:px-20 py-12 relative">
+        <div className="max-w-md w-full mx-auto">
+          <Link to="/" className="inline-flex items-center gap-2 mb-12 text-gray-400 hover:text-brand-saffron transition-all group">
+            <HiArrowLeft className="group-hover:-translate-x-1 transition-transform" />
+            <span className="text-sm font-bold uppercase tracking-widest">Back</span>
+          </Link>
 
-      <div className="flex-1 flex flex-col items-center pt-16 px-5 pb-12">
-        <div className="w-full max-w-sm">
-          
-          {/* Toggle Switch */}
-          <div className="flex bg-surfaceHover p-1 rounded-2xl mb-8 relative">
-            <motion.div
-              layout
-              className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-borderLight"
-              initial={false}
-              animate={{
-                left: mode === 'login' ? '4px' : 'calc(50%)'
-              }}
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            />
-            <button
-              onClick={() => toggleMode('login')}
-              className={`flex-1 py-2.5 text-sm font-bold z-10 transition-colors ${mode === 'login' ? 'text-primary' : 'text-textMuted'}`}
-            >
-              Login
-            </button>
-            <button
-              onClick={() => toggleMode('register')}
-              className={`flex-1 py-2.5 text-sm font-bold z-10 transition-colors ${mode === 'register' ? 'text-primary' : 'text-textMuted'}`}
-            >
-              Sign Up
-            </button>
-          </div>
-
-          <h1 className="text-3xl font-serif text-textBase text-center mb-1">
-            {mode === 'login' ? 'Welcome Back' : 'Create Account'}
-          </h1>
-          <p className="text-textMuted text-sm text-center mb-8">
-            {mode === 'login' ? 'Login to your RecipeCraft account' : 'Join the RecipeCraft community'}
-          </p>
+          <header className="mb-10 text-center">
+            <div className="w-12 h-12 bg-brand-saffron rounded-xl mx-auto mb-6 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-brand-saffron/20">
+              R
+            </div>
+            <h1 className="text-3xl md:text-4xl font-serif font-bold text-brand-charcoal mb-2">
+              {mode === 'login' ? 'Welcome Back!' : 'Good Morning!'}
+            </h1>
+            <p className="text-gray-400 font-medium">
+              {mode === 'login' ? "Don't have an account?" : "Already have an account?"}
+              <button
+                onClick={toggleMode}
+                className="ml-2 text-brand-saffron font-bold hover:underline"
+              >
+                {mode === 'login' ? 'Sign up' : 'Sign in'}
+              </button>
+            </p>
+          </header>
 
           {error && (
-            <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl mb-5 border border-red-100 flex items-center gap-2">
-              <span>⚠️</span> {error}
-            </div>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-red-50 text-red-600 p-4 rounded-2xl mb-6 text-sm font-medium border border-red-100 flex items-center gap-3"
+            >
+              <div className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
+              {error}
+            </motion.div>
           )}
 
-          <AnimatePresence mode="wait">
-            <motion.form
-              key={mode}
-              variants={variants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              transition={{ duration: 0.2 }}
-              onSubmit={handleSubmit}
-              className="space-y-4"
-            >
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <AnimatePresence mode="wait">
               {mode === 'register' && (
-                <div className="relative">
-                  <HiOutlineUser className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-textDim" />
-                  <input
-                    type="text"
-                    name="displayName"
-                    required
-                    placeholder="Your full name"
-                    value={form.displayName}
-                    onChange={handleChange}
-                    className="input-field pl-11"
-                  />
-                </div>
+                <motion.div
+                  key="name"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  <label className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1 mb-2 block">Full Name</label>
+                  <div className="relative group">
+                    <HiOutlineUser className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-brand-saffron transition-colors" />
+                    <input
+                      type="text"
+                      name="displayName"
+                      required
+                      placeholder="Chef Name"
+                      value={form.displayName}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-transparent focus:border-brand-saffron focus:bg-white rounded-2xl py-3 lg:py-4 pl-12 pr-4 transition-all outline-none font-medium text-sm"
+                    />
+                  </div>
+                </motion.div>
               )}
+            </AnimatePresence>
 
-              <div className="relative">
-                <HiOutlineEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-textDim" />
+            <div>
+              <label className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1 mb-2 block">Email Address</label>
+              <div className="relative group">
+                <HiOutlineEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-brand-saffron transition-colors" />
                 <input
                   type="email"
                   name="email"
                   required
-                  placeholder="Email address"
+                  placeholder="name@email.com"
                   value={form.email}
                   onChange={handleChange}
-                  className="input-field pl-11"
+                  className="w-full bg-gray-50 border border-transparent focus:border-brand-saffron focus:bg-white rounded-2xl py-3 lg:py-4 pl-12 pr-4 transition-all outline-none font-medium text-sm"
                 />
               </div>
+            </div>
 
-              <div className="relative">
-                <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-textDim" />
+            <div>
+              <label className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1 mb-2 block">Password</label>
+              <div className="relative group">
+                <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-brand-saffron transition-colors" />
                 <input
                   type={showPass ? 'text' : 'password'}
                   name="password"
                   required
-                  placeholder={mode === 'register' ? "Password (min 6 chars)" : "Password"}
+                  placeholder="••••••••"
                   value={form.password}
                   onChange={handleChange}
-                  className="input-field pl-11 pr-11"
+                  className="w-full bg-gray-50 border border-transparent focus:border-brand-saffron focus:bg-white rounded-2xl py-3 lg:py-4 pl-12 pr-12 transition-all outline-none font-medium text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-textDim hover:text-primary"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-300 hover:text-brand-saffron transition-colors"
                 >
-                  {showPass ? <HiOutlineEyeSlash className="w-5 h-5" /> : <HiOutlineEye className="w-5 h-5" />}
+                  {showPass ? <HiOutlineEyeSlash /> : <HiOutlineEye />}
                 </button>
               </div>
+            </div>
 
-              {mode === 'register' && (
-                <div className="relative">
-                  <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-textDim" />
+            {mode === 'register' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+              >
+                <label className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1 mb-2 block">Confirm Password</label>
+                <div className="relative group">
+                  <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-brand-saffron transition-colors" />
                   <input
                     type="password"
                     name="confirmPassword"
                     required
-                    placeholder="Confirm password"
+                    placeholder="••••••••"
                     value={form.confirmPassword}
                     onChange={handleChange}
-                    className="input-field pl-11"
+                    className="w-full bg-gray-50 border border-transparent focus:border-brand-saffron focus:bg-white rounded-2xl py-3 lg:py-4 pl-12 pr-4 transition-all outline-none font-medium text-sm"
                   />
                 </div>
-              )}
+              </motion.div>
+            )}
 
+            <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary w-full py-3 text-base flex items-center justify-center gap-2"
+                className="w-full py-4 bg-gray-200 hover:bg-brand-charcoal text-gray-500 hover:text-white rounded-full font-bold transition-all flex items-center justify-center gap-2 group shadow-lg shadow-gray-100"
               >
-                {loading && <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-                {loading ? (mode === 'login' ? 'Logging in...' : 'Creating account...') : (mode === 'login' ? 'Login' : 'Create Account')}
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <span>{mode === 'login' ? 'Sign In' : 'Sign Up'}</span>
+                    <HiArrowLeft className="rotate-180 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
               </button>
-            </motion.form>
-          </AnimatePresence>
+            </div>
+          </form>
 
-          <div className="my-6 flex items-center gap-3 text-textDim text-xs">
-            <div className="flex-1 h-px bg-borderLight" />
-            OR CONTINUE WITH
-            <div className="flex-1 h-px bg-borderLight" />
+          <div className="relative my-10">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-100"></div>
+            </div>
+            <div className="relative flex justify-center text-xs uppercase tracking-tighter">
+              <span className="bg-white px-4 text-gray-300 font-bold">Or continue with</span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <button className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-borderLight bg-white text-textMuted text-sm font-medium hover:border-primary/30 transition-colors shadow-sm">
-              <span>🔵</span> Google
+          <div className="grid grid-cols-2 gap-4">
+            <button className="flex items-center justify-center gap-3 py-3 border border-gray-100 rounded-2xl hover:bg-gray-50 transition-all font-bold text-sm text-brand-charcoal">
+              <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5" alt="Google" />
+              Google
             </button>
-            <button className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-borderLight bg-white text-textMuted text-sm font-medium hover:border-primary/30 transition-colors shadow-sm">
-              <span>🍎</span> Apple
+            <button className="flex items-center justify-center gap-3 py-3 border border-gray-100 rounded-2xl hover:bg-gray-50 transition-all font-bold text-sm text-brand-charcoal">
+              <img src="https://www.svgrepo.com/show/305714/apple.svg" className="w-5 h-5" alt="Apple" />
+              Apple
             </button>
           </div>
-          
+
+          <p className="mt-10 text-center text-[10px] text-gray-400 font-medium px-8 leading-relaxed">
+            By clicking {mode === 'login' ? 'Sign In' : 'Sign Up'}, you agree to our <span className="underline cursor-pointer">Terms of Service</span> and <span className="underline cursor-pointer">Privacy Policy</span>.
+          </p>
         </div>
+      </div>
+
+      {/* --- Right Side: Tight Image Grid --- */}
+      <div className="hidden lg:grid w-[55%] grid-cols-3 gap-1 p-1 bg-gray-50 overflow-hidden h-screen">
+        {images.map((img, idx) => (
+          <motion.div
+            key={idx}
+            initial={{ opacity: 0, scale: 1.1 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: idx * 0.1, duration: 1 }}
+            className="relative overflow-hidden group"
+          >
+            <img
+              src={img}
+              alt=""
+              className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+            />
+            <div className="absolute inset-0 bg-brand-charcoal/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </motion.div>
+        ))}
       </div>
     </div>
   );

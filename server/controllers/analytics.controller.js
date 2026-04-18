@@ -10,7 +10,8 @@ const getUserAnalytics = async (req, res, next) => {
 
 const getAdminAnalytics = async (req, res, next) => {
   try {
-    const data = await AnalyticsService.getAdminAnalytics();
+    const { period } = req.query;
+    const data = await AnalyticsService.getAdminAnalytics(period);
     return success(res, { data });
   } catch (err) { next(err); }
 };

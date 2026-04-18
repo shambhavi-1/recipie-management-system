@@ -55,4 +55,17 @@ const deleteCategory = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getCategories, createCategory, updateCategory, deleteCategory };
+const reorderCategories = async (req, res, next) => {
+  try {
+    const { orderings } = req.body; // [{ id, order }, ...]
+    if (!Array.isArray(orderings)) return res.status(400).json({ success: false, error: { message: 'Orderings array required' } });
+
+    await Promise.all(orderings.map(item => 
+      Category.findByIdAndUpdate(item.id, { order: item.order })
+    ));
+
+    return success(res, { message: 'Categories reordered' });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getCategories, createCategory, updateCategory, deleteCategory, reorderCategories };

@@ -1,47 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-background text-textBase font-sans antialiased;
-    font-size: 15px;
-    line-height: 1.75;
+  :root {
+    --background: 40 33% 98%;
+    --foreground: 20 14% 10%;
+    --card: 40 33% 98%;
+    --card-foreground: 20 14% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 14% 10%;
+    --primary: 36 80% 57%;
+    --primary-foreground: 40 33% 98%;
+    --secondary: 158 25% 23%;
+    --secondary-foreground: 40 33% 98%;
+    --muted: 40 12% 90%;
+    --muted-foreground: 20 14% 40%;
+    --accent: 40 33% 90%;
+    --accent-foreground: 20 14% 10%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 60 9% 98%;
+    --border: 40 12% 85%;
+    --input: 40 12% 85%;
+    --ring: 36 80% 57%;
+    --radius: 0.75rem;
   }
+
+  body {
+    @apply bg-brand-cream text-brand-charcoal font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif text-textBase;
-    letter-spacing: -0.01em;
+    @apply font-serif text-brand-charcoal;
+    letter-spacing: -0.02em;
   }
 }
 
 @layer components {
   .glass-panel {
-    @apply bg-surface/80 backdrop-blur-md border border-borderLight shadow-soft rounded-2xl;
+    @apply bg-white/40 backdrop-blur-xl border border-white/20 shadow-xl rounded-3xl;
   }
+
   .btn-primary {
-    @apply bg-primary text-white px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:bg-primary/90 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_14px_0_rgba(234,145,33,0.35)];
+    @apply bg-brand-saffron text-white px-8 py-3 rounded-full font-semibold transition-all duration-500 
+    hover:bg-brand-saffron/90 hover:shadow-2xl hover:shadow-brand-saffron/30 hover:-translate-y-1 
+    active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
   }
+
   .btn-secondary {
-    @apply bg-secondary text-white px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:bg-secondary/90 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-brand-forest text-brand-cream px-8 py-3 rounded-full font-semibold transition-all duration-500 
+    hover:bg-brand-forest/90 hover:shadow-2xl hover:shadow-brand-forest/30 hover:-translate-y-1 
+    active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
   }
+
   .btn-outline {
-    @apply border border-borderEm text-textMuted bg-surface px-6 py-2.5 rounded-full font-medium transition-all duration-300 hover:border-primary hover:text-primary active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply border-2 border-brand-forest/20 text-brand-forest px-8 py-3 rounded-full font-semibold transition-all duration-500 
+    hover:bg-brand-forest hover:text-brand-cream hover:-translate-y-1 
+    active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
   }
+
   .input-field {
-    @apply w-full px-4 py-3 rounded-xl border border-borderLight bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-300 placeholder:text-textDim text-textBase;
+    @apply w-full px-5 py-3.5 rounded-2xl border border-brand-charcoal/10 bg-white/50 
+    backdrop-blur-sm focus:outline-none focus:ring-4 focus:ring-brand-saffron/10 focus:border-brand-saffron 
+    transition-all duration-500 placeholder:text-brand-charcoal/30 text-brand-charcoal;
   }
-  .tag {
-    @apply inline-flex items-center font-mono text-[11px] px-2.5 py-1 rounded-full font-medium tracking-wide;
-  }
-  .tag-amber {
-    @apply bg-[#d4914a1f] text-primary border border-[#d4914a33];
-  }
-  .tag-gray {
-    @apply bg-white/5 text-textMuted border border-borderLight;
+
+  .card-editorial {
+    @apply bg-white border border-brand-charcoal/5 rounded-[2rem] overflow-hidden transition-all duration-700
+    hover:shadow-3xl hover:shadow-brand-charcoal/5 hover:-translate-y-2;
   }
 }
 
 @layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -51,7 +88,7 @@
   }
 }
 
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d5cfc6; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #b5afa6; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #FDFBF7; }
+::-webkit-scrollbar-thumb { background: #E5E1D8; border-radius: 10px; border: 2px solid #FDFBF7; }
+::-webkit-scrollbar-thumb:hover { background: #D5CFC6; }

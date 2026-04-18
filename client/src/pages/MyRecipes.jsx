@@ -1,11 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/axios';
 import RecipeCard from '../components/RecipeCard';
-import SearchBar from '../components/SearchBar';
-import { HiArrowLeft, HiOutlinePlus, HiOutlineDocumentText, HiOutlineTrash, HiPencil } from 'react-icons/hi2';
+import {
+  HiArrowLeft,
+  HiOutlinePlus,
+  HiOutlineDocumentText,
+  HiOutlineTrash,
+  HiOutlinePencilSquare,
+  HiOutlineMagnifyingGlass,
+  HiOutlineSquares2X2,
+  HiOutlineClock,
+  HiOutlineCheckBadge,
+  HiOutlineArrowPath
+} from 'react-icons/hi2';
 import toast from 'react-hot-toast';
 
 const MyRecipes = () => {
@@ -21,10 +31,10 @@ const MyRecipes = () => {
       try {
         const res = await api.get('/recipes/my');
         if (res.data.success) {
-          setRecipes(res.data.data.recipes || []);
+          setRecipes(Array.isArray(res.data.data) ? res.data.data : res.data.data.recipes || []);
         }
       } catch {
-        toast.error('Failed to load recipes');
+        toast.error('Could not load your collections');
       } finally {
         setLoading(false);
       }
@@ -37,9 +47,9 @@ const MyRecipes = () => {
     try {
       await api.delete(`/recipes/${id}`);
       setRecipes(prev => prev.filter(r => r._id !== id));
-      toast.success('Recipe deleted');
+      toast.success('Creation Removed');
     } catch {
-      toast.error('Failed to delete');
+      toast.error('Removal failed');
     }
   };
 
@@ -62,129 +72,152 @@ const MyRecipes = () => {
     pending: recipes.filter(r => r.status === 'pending').length,
   };
 
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'published': return <HiOutlineCheckBadge className="w-3 h-3" />;
+      case 'pending': return <HiOutlineArrowPath className="w-3 h-3 animate-spin-slow" />;
+      default: return <HiOutlineClock className="w-3 h-3" />;
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-primary px-5 pt-12 pb-6">
-        <div className="flex items-center justify-between mb-6">
-          <button
-            onClick={() => navigate(-1)}
-            className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white"
-          >
-            <HiArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-xl font-serif font-bold text-white">My Recipes</h1>
-          <button
-            onClick={() => navigate('/create')}
-            className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white"
-          >
-            <HiOutlinePlus className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Search */}
-        <SearchBar
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search your recipes..."
-        />
-      </div>
-
-      {/* Stats */}
-      <div className="px-5 -mt-3 mb-4">
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-borderLight">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl">
-              <HiOutlineDocumentText className="w-6 h-6 text-primary" />
-            </div>
+    <div className="min-h-screen bg-white">
+      {/* Editorial Header */}
+      <header className="bg-brand-cream border-b border-brand-cream-dark px-10 py-16">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
             <div>
-              <p className="text-2xl font-bold text-textBase">{stats.total}</p>
-              <p className="text-xs text-textDim">Total Recipes</p>
+              <button
+                onClick={() => navigate(-1)}
+                className="flex items-center gap-2 text-brand-charcoal/40 hover:text-brand-saffron font-bold text-xs uppercase tracking-[0.2em] mb-4 group transition-all"
+              >
+                <HiArrowLeft className="group-hover:-translate-x-1 transition-transform" /> Back
+              </button>
+              <h1 className="text-6xl font-serif font-bold text-brand-charcoal italic tracking-tight">Your Creations</h1>
+              <p className="text-gray-400 font-medium italic mt-2">All your recipes in one place.</p>
+            </div>
+
+            <button
+              onClick={() => navigate('/create')}
+              className="flex items-center gap-3 px-8 py-4 bg-brand-charcoal text-white rounded-full text-xs font-bold uppercase tracking-widest hover:bg-brand-saffron transition-all shadow-xl shadow-brand-charcoal/10"
+            >
+              <HiOutlinePlus className="w-5 h-5" /> Add Recipe
+            </button>
+          </div>
+
+          <div className="flex flex-col lg:flex-row items-start lg:items-center gap-8">
+            <div className="relative group flex-1 w-full max-w-2xl">
+              <HiOutlineMagnifyingGlass className="absolute left-6 top-1/2 -translate-y-1/2 text-brand-charcoal/30 w-5 h-5 group-focus-within:text-brand-saffron transition-colors" />
+              <input
+                type="text"
+                placeholder="Search your creations..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-white border-2 border-brand-cream-dark focus:border-brand-saffron rounded-full py-5 pl-16 pr-8 text-sm font-medium outline-none transition-all shadow-sm"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {[
+                { key: 'all', label: 'All Recipes', count: stats.total },
+                { key: 'published', label: 'Published', count: stats.published },
+                { key: 'draft', label: 'Drafts', count: stats.draft },
+                { key: 'pending', label: 'Under Review', count: stats.pending },
+              ].map(tab => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveFilter(tab.key)}
+                  className={`px-6 py-3 rounded-full text-[10px] font-bold uppercase tracking-[0.1em] transition-all border-2 ${activeFilter === tab.key
+                      ? 'bg-brand-charcoal text-white border-brand-charcoal'
+                      : 'bg-white text-gray-400 border-brand-cream-dark hover:border-brand-saffron hover:text-brand-saffron shadow-sm'
+                    }`}
+                >
+                  {tab.label} <span className="ml-1 opacity-50">{tab.count}</span>
+                </button>
+              ))}
             </div>
           </div>
-
-          {/* Filter Tabs */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {[
-              { key: 'all', label: 'All', count: stats.total },
-              { key: 'published', label: 'Published', count: stats.published },
-              { key: 'draft', label: 'Drafts', count: stats.draft },
-              { key: 'pending', label: 'Pending', count: stats.pending },
-            ].map(tab => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveFilter(tab.key)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
-                  activeFilter === tab.key
-                    ? 'bg-primary text-white'
-                    : 'bg-surfaceHover text-textMuted hover:text-textBase'
-                }`}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            ))}
-          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Grid */}
-      <div className="px-5 pb-24">
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-10 py-20">
         {loading ? (
-          <div className="grid grid-cols-2 gap-3">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-56 rounded-3xl bg-white animate-pulse border border-borderLight" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="aspect-[4/5] rounded-[3rem] bg-gray-50 animate-pulse" />
             ))}
           </div>
         ) : filteredRecipes.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3">
-            {filteredRecipes.map((recipe, idx) => (
-              <motion.div
-                key={recipe._id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: idx * 0.06 }}
-                className="relative group"
-              >
-                <RecipeCard recipe={recipe} size="md" />
-                {/* Status Badge */}
-                <div className="absolute top-3 left-3 z-20">
-                  <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
-                    recipe.status === 'published' ? 'bg-green-500 text-white' :
-                    recipe.status === 'pending' ? 'bg-yellow-500 text-white' :
-                    'bg-gray-500 text-white'
-                  }`}>
-                    {recipe.status}
-                  </span>
-                </div>
-                {/* Actions */}
-                <div className="absolute top-3 right-3 z-20 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); navigate(`/create?edit=${recipe._id}`); }}
-                    className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-textBase shadow-sm"
-                  >
-                    <HiPencil className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDelete(recipe._id); }}
-                    className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-500 shadow-sm"
-                  >
-                    <HiOutlineTrash className="w-4 h-4" />
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+            <AnimatePresence mode="popLayout">
+              {filteredRecipes.map((recipe, idx) => (
+                <motion.div
+                  key={recipe._id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.5, delay: idx * 0.05 }}
+                  className="relative group h-full"
+                >
+                  {/* Card Wrapper for Actions Positioning */}
+                  <div className="h-full">
+                    <RecipeCard recipe={recipe} size="lg" />
+
+                    {/* Absolute Overlays */}
+                    <div className="absolute top-8 left-8 z-20">
+                      <div className={`px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 backdrop-blur-md shadow-lg border ${recipe.status === 'published' ? 'bg-green-500/80 text-white border-green-400/50' :
+                          recipe.status === 'pending' ? 'bg-brand-saffron/80 text-white border-brand-saffron/50' :
+                            'bg-brand-charcoal/80 text-white border-white/20'
+                        }`}>
+                        {getStatusIcon(recipe.status)}
+                        {recipe.status}
+                      </div>
+                    </div>
+
+                    <div className="absolute top-8 right-8 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigate(`/edit/${recipe._id}`); }}
+                        className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-brand-charcoal shadow-2xl hover:bg-brand-saffron hover:text-white transition-all transform hover:rotate-12"
+                      >
+                        <HiOutlinePencilSquare className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDelete(recipe._id); }}
+                        className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-red-500 shadow-2xl hover:bg-red-500 hover:text-white transition-all transform hover:-rotate-12"
+                      >
+                        <HiOutlineTrash className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         ) : (
-          <div className="text-center py-20">
-            <div className="text-6xl mb-4">🍳</div>
-            <h3 className="text-lg font-serif text-textBase mb-2">No recipes yet</h3>
-            <p className="text-textMuted text-sm mb-5">Share your first culinary creation!</p>
-            <button onClick={() => navigate('/create')} className="btn-primary">
-              Create Recipe
+          <div className="text-center py-40 bg-brand-cream/20 rounded-[4rem] border-2 border-dashed border-brand-cream-dark mx-4">
+            <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl relative">
+              <HiOutlineDocumentText className="w-10 h-10 text-brand-saffron" />
+              <motion.div
+                animate={{ scale: [1, 1.2, 1] }}
+                transition={{ duration: 4, repeat: Infinity }}
+                className="absolute inset-0 rounded-full bg-brand-saffron/10 -z-10"
+              />
+            </div>
+            <h3 className="text-2xl font-serif font-bold text-brand-charcoal italic">No recipes yet</h3>
+            <p className="text-gray-400 max-w-sm mx-auto mt-4 font-medium italic">
+              {search ? `No results for "${search}"` : "You haven't created any recipes yet."}
+            </p>
+            <button
+              onClick={() => navigate('/create')}
+              className="mt-10 px-10 py-4 bg-brand-charcoal text-white rounded-full text-xs font-bold uppercase tracking-widest hover:bg-brand-saffron transition-all shadow-xl flex items-center gap-3 mx-auto"
+            >
+              Create Your First Recipe <HiOutlinePlus className="w-5 h-5" />
             </button>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };

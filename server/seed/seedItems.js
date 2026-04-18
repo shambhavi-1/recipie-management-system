@@ -50,7 +50,7 @@ const recipes = [
     description: 'Simple and nutritious breakfast with mashed avocado',
     categoryName: 'Breakfast',
     tags: ['healthy', 'quick', 'vegetarian'],
-    image: 'https://images.unsplash.com/photo-1588137372308-15f75323ca8d?w=800',
+    image: 'https://images.unsplash.com/photo-1603046891726-36bfd957e0bf?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     prepTime: 5,
     cookTime: 5,
     servings: 1,

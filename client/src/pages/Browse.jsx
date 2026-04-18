@@ -11,7 +11,7 @@ const Browse = () => {
   const navigate = useNavigate();
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -41,7 +41,7 @@ const Browse = () => {
         const res = await api.get(`/recipes?${params.toString()}`);
         if (res.data.success) {
           setRecipes(res.data.data?.recipes || []);
-          setTotalPages(res.data.pagination?.pages || 1);
+          setTotalPages(res.data.meta?.totalPages || 1);
         }
       } catch (error) {
         console.error('Failed to fetch recipes:', error);
@@ -55,26 +55,26 @@ const Browse = () => {
 
   return (
     <div className="flex flex-col mx-auto w-full md:max-w-5xl px-6 pt-12 pb-24 md:pb-12 bg-background min-h-screen">
-      
+
       {/* Search Bar */}
       <h1 className="text-2xl md:text-3xl font-serif text-textBase font-bold mb-6 text-center">Search Recipes</h1>
-      
+
       <div className="relative z-10 mb-8 max-w-xl mx-auto w-full">
         <div className="bg-white rounded-2xl p-3 flex items-center gap-3 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-borderLight">
           <HiOutlineMagnifyingGlass className="w-6 h-6 text-textDim ml-2" />
-          <input 
-            type="text" 
-            placeholder="Search recipe..." 
+          <input
+            type="text"
+            placeholder="Search recipe..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="flex-grow bg-transparent outline-none text-textBase placeholder:text-textDim text-base"
           />
           <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary cursor-pointer hover:bg-primary/20 transition-colors">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <circle cx="8" cy="6" r="2" fill="white" stroke="currentColor" strokeWidth="2"/>
-              <circle cx="16" cy="12" r="2" fill="white" stroke="currentColor" strokeWidth="2"/>
-              <circle cx="8" cy="18" r="2" fill="white" stroke="currentColor" strokeWidth="2"/>
+              <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="8" cy="6" r="2" fill="white" stroke="currentColor" strokeWidth="2" />
+              <circle cx="16" cy="12" r="2" fill="white" stroke="currentColor" strokeWidth="2" />
+              <circle cx="8" cy="18" r="2" fill="white" stroke="currentColor" strokeWidth="2" />
             </svg>
           </div>
         </div>
@@ -86,7 +86,7 @@ const Browse = () => {
           <h2 className="text-lg font-bold text-textBase mb-4">Recently Search</h2>
           <div className="flex flex-wrap gap-3">
             {recentSearches.map(term => (
-              <button 
+              <button
                 key={term}
                 onClick={() => setSearch(term)}
                 className="px-4 py-2 rounded-full border border-borderLight bg-white text-textMuted text-sm font-medium hover:border-primary hover:text-primary transition-colors shadow-sm"
@@ -129,20 +129,20 @@ const Browse = () => {
                 onClick={() => navigate(`/recipes/${recipe.slug}`)}
                 className="group relative h-64 md:h-72 rounded-3xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md border border-borderLight"
               >
-                <img 
-                  src={resolveImageUrl(recipe.images?.[0]?.url) || 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=400&q=80'} 
+                <img
+                  src={resolveImageUrl(recipe.images?.[0]?.url) || 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=400&q=80'}
                   alt={recipe.title}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                
+
                 {/* Floating Top Elements */}
                 <div className="absolute top-4 left-4 right-4 flex justify-between items-start z-20">
-                    <div className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[10px] font-medium flex items-center gap-1 shadow-sm">
-                      <HiStar className="text-yellow-400 w-3 h-3"/> {recipe.avgRating ? recipe.avgRating.toFixed(1) : '4.5'}
-                    </div>
-                    <button className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-red-400 transition-colors shadow-sm" onClick={(e) => { e.stopPropagation(); }}>
-                      <HiHeart className="w-4 h-4" />
-                    </button>
+                  <div className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[10px] font-medium flex items-center gap-1 shadow-sm">
+                    <HiStar className="text-yellow-400 w-3 h-3" /> {recipe.avgRating ? recipe.avgRating.toFixed(1) : '4.5'}
+                  </div>
+                  <button className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-red-400 transition-colors shadow-sm" onClick={(e) => { e.stopPropagation(); }}>
+                    <HiHeart className="w-4 h-4" />
+                  </button>
                 </div>
 
                 {/* Gradient & Bottom Text */}
@@ -161,7 +161,7 @@ const Browse = () => {
         {/* Pagination Controls */}
         {totalPages > 1 && !loading && (
           <div className="flex justify-center items-center gap-4 mt-12">
-            <button 
+            <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
               className="px-4 py-2 rounded-full border border-borderLight text-textMuted disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white transition-colors text-sm"
@@ -171,7 +171,7 @@ const Browse = () => {
             <div className="font-medium text-sm text-textBase">
               {page} / {totalPages}
             </div>
-            <button 
+            <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
               className="px-4 py-2 rounded-full border border-borderLight text-textMuted disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white transition-colors text-sm"

@@ -7,8 +7,11 @@ const rateRecipe = async (req, res, next) => {
     const { recipeId } = req.params;
     const { value } = req.body;
 
+    console.log('Rating request:', { recipeId, value, userId: req.user?._id, body: req.body });
+
     // Validate
     if (!value || value < 1 || value > 5) {
+      console.log('Rating validation failed: value =', value);
       return res.status(400).json({
         success: false,
         error: { code: 'VALIDATION_ERROR', message: 'Rating must be between 1 and 5' },
@@ -22,7 +25,10 @@ const rateRecipe = async (req, res, next) => {
     }
 
     // Can't rate own recipe
-    if (recipe.author.toString() === req.user._id.toString()) {
+    const authorId = recipe.author?._id?.toString() || recipe.author?.toString();
+    const userId = req.user._id?.toString();
+    console.log('Checking self-rating:', { authorId, userId });
+    if (authorId && authorId === userId) {
       return res.status(400).json({
         success: false,
         error: { code: 'SELF_RATING', message: 'You cannot rate your own recipe' },

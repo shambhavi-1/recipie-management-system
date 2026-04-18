@@ -17,6 +17,15 @@ class AuthService {
     }
 
     const user = await User.create({ displayName, email, password });
+
+    // Notify admins about new registration (fire-and-forget)
+    const { notifyAdmins } = require('./notification.service');
+    notifyAdmins({
+      type: 'new_user',
+      message: `👤 New user registered: ${displayName} (${email})`,
+      link: '/admin/users',
+    }).catch(() => {});
+
     return user;
   }
 
@@ -40,6 +49,8 @@ class AuthService {
     }
 
     const isMatch = await user.matchPassword(password);
+    console.log(`[AuthService] Password match for ${email}: ${isMatch}`);
+    
     if (!isMatch) {
       const err = new Error('Invalid email or password');
       err.statusCode = 401;

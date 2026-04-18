@@ -6,8 +6,10 @@ const SearchBar = ({ value = '', onChange, onSubmit, readOnly = false, placehold
   };
 
   return (
-    <div className="bg-white rounded-2xl p-3 flex items-center gap-3 shadow-[0_8px_30px_rgba(0,0,0,0.07)] border border-borderLight">
-      <HiOutlineMagnifyingGlass className="w-5 h-5 text-textDim ml-1 flex-shrink-0" />
+    <div className="bg-white rounded-full p-2 flex items-center gap-4 border border-brand-cream-dark shadow-sm hover:shadow-md hover:border-brand-saffron/30 transition-all duration-500">
+      <div className="w-12 h-12 rounded-full bg-brand-cream flex items-center justify-center text-brand-charcoal/40 ml-1">
+        <HiOutlineMagnifyingGlass className="w-6 h-6" />
+      </div>
       <input
         type="text"
         placeholder={placeholder}
@@ -15,12 +17,12 @@ const SearchBar = ({ value = '', onChange, onSubmit, readOnly = false, placehold
         onChange={onChange}
         onKeyDown={handleKeyDown}
         readOnly={readOnly}
-        className="flex-grow bg-transparent outline-none text-textBase placeholder:text-textDim text-sm"
+        className="flex-grow bg-transparent outline-none text-brand-charcoal font-medium placeholder:text-gray-300 text-base"
       />
       {showFilter && (
-        <div className="w-9 h-9 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-          <HiAdjustmentsHorizontal className="w-4 h-4" />
-        </div>
+        <button className="w-12 h-12 bg-brand-charcoal hover:bg-brand-saffron rounded-full flex items-center justify-center text-white transition-all duration-300 mr-1 shadow-lg shadow-brand-charcoal/10">
+          <HiAdjustmentsHorizontal className="w-5 h-5" />
+        </button>
       )}
     </div>
   );

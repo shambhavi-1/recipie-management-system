@@ -13,8 +13,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await api.get('/auth/me');
       if (response.data.success) {
-        // /auth/me returns { data: { user: {...} } } or { data: { ... } }
-        setUser(response.data.data?.user || response.data.data);
+        if (response.data.data && response.data.data.user !== undefined) {
+          setUser(response.data.data.user);
+        } else {
+          setUser(response.data.data);
+        }
       } else {
         setUser(null);
       }
@@ -40,6 +43,9 @@ export const AuthProvider = ({ children }) => {
   // Register does NOT set user — caller handles redirect to /login
   const register = async (userData) => {
     const response = await api.post('/auth/register', userData);
+    if (response.data.success) {
+      setUser(response.data.data?.user || response.data.data);
+    }
     return response.data;
   };
 
@@ -62,8 +68,8 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={value}>
       {loading ? (
-        <div className="min-h-screen flex items-center justify-center bg-background">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+        <div className="min-h-screen flex items-center justify-center bg-brand-cream">
+          <div className="w-12 h-12 border-4 border-brand-saffron border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
         children

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
 import AppLayout from './layouts/AppLayout';
+import AdminLayout from './layouts/AdminLayout';
 
 // Auth Guards
 import ProtectedRoute from './components/ProtectedRoute';
@@ -22,9 +23,20 @@ import CreateRecipe from './pages/CreateRecipe';
 import EditRecipe from './pages/EditRecipe';
 import Bookmarks from './pages/Bookmarks';
 import MyRecipes from './pages/MyRecipes';
+import Feed from './pages/Feed';
+
+// Pages — Public (anyone can view)
+import PublicProfile from './pages/PublicProfile';
 
 // Pages — Admin Only
-import AdminDashboard from './pages/AdminDashboard';
+import AdminOverview from './pages/admin/AdminOverview';
+import AdminRecipes from './pages/admin/AdminRecipes';
+import AdminUsers from './pages/admin/AdminUsers';
+import AdminComments from './pages/admin/AdminComments';
+import AdminCategories from './pages/admin/AdminCategories';
+import AdminAuditLogs from './pages/admin/AdminAuditLogs';
+import AdminRatings from './pages/admin/AdminRatings';
+
 
 function App() {
   return (
@@ -35,6 +47,8 @@ function App() {
         <Route path="/recipe/:slug" element={<RecipeDetail />} />
         {/* Backwards compatibility */}
         <Route path="/recipes/:slug" element={<RecipeDetail />} />
+        {/* Public user profiles */}
+        <Route path="/users/:username" element={<PublicProfile />} />
       </Route>
 
       {/* ── Auth Pages (no layout wrapper) ── */}
@@ -53,6 +67,7 @@ function App() {
           <Route path="/edit/:id" element={<EditRecipe />} />
           <Route path="/bookmarks" element={<Bookmarks />} />
           <Route path="/my-recipes" element={<MyRecipes />} />
+          <Route path="/feed" element={<Feed />} />
           {/* Redirects */}
           <Route path="/recipes" element={<Navigate to="/explore" replace />} />
           <Route path="/recipes/create" element={<Navigate to="/create" replace />} />
@@ -60,11 +75,16 @@ function App() {
         </Route>
       </Route>
 
-      {/* ── Admin Only Routes (No AppLayout - Admin has its own layout) ── */}
-      {/* Non-admin users CANNOT access these - they get redirected to /explore */}
-      <Route element={<AdminRoute />}>
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/*" element={<AdminDashboard />} />
+      {/* ── Admin Only Routes (Nested in AdminLayout) ── */}
+      <Route element={<AdminLayout />}>
+        <Route path="/admin" element={<AdminOverview />} />
+        <Route path="/admin/recipes" element={<AdminRecipes />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/comments" element={<AdminComments />} />
+        <Route path="/admin/ratings" element={<AdminRatings />} />
+        <Route path="/admin/categories" element={<AdminCategories />} />
+        <Route path="/admin/audit-log" element={<AdminAuditLogs />} />
+
       </Route>
 
       {/* ── 404 Fallback ── */}

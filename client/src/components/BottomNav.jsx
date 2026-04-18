@@ -4,9 +4,10 @@ import {
   HiOutlineMagnifyingGlass, HiMagnifyingGlass,
   HiPlus,
   HiOutlineUser, HiUser,
-  HiOutlineHeart, HiHeart,
+  HiOutlineBookmark, HiBookmark,
 } from 'react-icons/hi2';
 import { useAuth } from '../context/AuthContext';
+import { motion } from 'framer-motion';
 
 const BottomNav = () => {
   const location = useLocation();
@@ -18,60 +19,78 @@ const BottomNav = () => {
   const tabs = [
     {
       path: '/',
-      label: 'Home',
-      icon: <HiOutlineHome className="w-6 h-6" />,
-      activeIcon: <HiHome className="w-6 h-6" />,
+      label: 'Journal',
+      outline: <HiOutlineHome className="w-6 h-6" />,
+      solid: <HiHome className="w-6 h-6" />,
     },
     {
       path: '/explore',
       label: 'Explore',
-      icon: <HiOutlineMagnifyingGlass className="w-6 h-6" />,
-      activeIcon: <HiMagnifyingGlass className="w-6 h-6" />,
+      outline: <HiOutlineMagnifyingGlass className="w-6 h-6" />,
+      solid: <HiMagnifyingGlass className="w-6 h-6" />,
     },
-    null, // center FAB placeholder
+    null, // FAB Center
     {
-      path: user ? '/dashboard' : '/auth?mode=login',
-      label: 'Saved',
-      icon: <HiOutlineHeart className="w-6 h-6" />,
-      activeIcon: <HiHeart className="w-6 h-6" />,
+      path: '/bookmarks',
+      label: 'Treasures',
+      outline: <HiOutlineBookmark className="w-6 h-6" />,
+      solid: <HiBookmark className="w-6 h-6" />,
+      requiresAuth: true
     },
     {
-      path: user ? '/profile' : '/auth?mode=login',
-      label: 'Profile',
-      icon: <HiOutlineUser className="w-6 h-6" />,
-      activeIcon: <HiUser className="w-6 h-6" />,
+      path: '/profile',
+      label: 'Portrait',
+      outline: <HiOutlineUser className="w-6 h-6" />,
+      solid: <HiUser className="w-6 h-6" />,
+      requiresAuth: true
     },
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-borderLight shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-50 h-[68px] flex items-center justify-around px-2">
-      {tabs.map((tab, i) => {
-        if (tab === null) {
-          return (
-            <div key="fab" className="relative flex items-center justify-center -mt-8">
-              <button
-                onClick={() => navigate(user ? '/create' : '/auth?mode=login')}
-                className="w-14 h-14 bg-primary text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(234,145,33,0.45)] transition-all active:scale-90 hover:bg-primary/90"
-              >
-                <HiPlus className="w-7 h-7" />
-              </button>
-            </div>
-          );
-        }
-        const active = isActive(tab.path);
-        return (
-          <button
-            key={tab.label}
-            onClick={() => navigate(tab.path)}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 transition-colors ${
-              active ? 'text-primary' : 'text-textDim'
-            }`}
-          >
-            {active ? tab.activeIcon : tab.icon}
-            <span className="text-[10px] font-medium">{tab.label}</span>
-          </button>
-        );
-      })}
+    <div className="md:hidden fixed bottom-6 left-6 right-6 z-[100]">
+        <div className="bg-brand-charcoal/90 backdrop-blur-2xl rounded-[2.5rem] border border-white/10 shadow-giant px-6 py-3 flex items-center justify-between">
+            {tabs.map((tab, i) => {
+                if (tab === null) {
+                    return (
+                        <div key="center-fab" className="relative group">
+                            <motion.button
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => navigate(user ? '/create' : '/auth?mode=login')}
+                                className="w-16 h-16 bg-brand-saffron text-brand-charcoal rounded-[1.5rem] flex items-center justify-center shadow-luxury -mt-10 group-active:rotate-90 transition-transform duration-500"
+                            >
+                                <HiPlus className="w-8 h-8 font-bold" />
+                            </motion.button>
+                        </div>
+                    );
+                }
+
+                const destination = tab.requiresAuth && !user ? '/auth?mode=login' : tab.path;
+                const active = isActive(tab.path);
+
+                return (
+                    <button
+                        key={tab.label}
+                        onClick={() => navigate(destination)}
+                        className={`flex flex-col items-center justify-center gap-1.5 transition-all duration-300 ${
+                           active ? 'text-brand-saffron scale-110' : 'text-gray-400 opacity-60'
+                        }`}
+                    >
+                        <div className="relative">
+                            {active ? tab.solid : tab.outline}
+                            {active && (
+                                <motion.div 
+                                    layoutId="bottom-indicator"
+                                    className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-1 h-1 bg-brand-saffron rounded-full"
+                                />
+                            )}
+                        </div>
+                        <span className={`text-[8px] font-bold uppercase tracking-[0.2em] ${active ? 'opacity-100' : 'opacity-0'}`}>
+                            {tab.label}
+                        </span>
+                    </button>
+                );
+            })}
+        </div>
     </div>
   );
 };

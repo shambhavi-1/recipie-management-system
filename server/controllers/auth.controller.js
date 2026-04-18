@@ -73,8 +73,8 @@ const logout = async (req, res, next) => {
 const getMe = async (req, res, next) => {
   try {
     return success(res, {
-      data: { user: req.user },
-      message: 'User retrieved',
+      data: { user: req.user || null },
+      message: req.user ? 'User retrieved' : 'Guest session',
     });
   } catch (err) {
     next(err);

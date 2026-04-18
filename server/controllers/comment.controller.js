@@ -2,6 +2,8 @@ const Comment = require('../models/Comment.model');
 const Recipe = require('../models/Recipe.model');
 const { success, created, paginated } = require('../utils/apiResponse');
 const { parsePagination } = require('../utils/paginate');
+const { containsProfanity } = require('../utils/profanityFilter');
+const { notifyAdmins } = require('../services/notification.service');
 
 const getComments = async (req, res, next) => {
   try {
@@ -29,13 +31,26 @@ const addComment = async (req, res, next) => {
       return res.status(404).json({ success: false, error: { message: 'Recipe not found' } });
     }
 
+    const isFlagged = containsProfanity(req.body.content);
     const comment = await Comment.create({
       recipe: req.params.recipeId,
       author: req.user._id,
       content: req.body.content,
+      isFlagged,
     });
 
     const populated = await Comment.findById(comment._id).populate('author', 'displayName avatar');
+
+    // Notify admins if comment contains profanity
+    if (isFlagged) {
+      notifyAdmins({
+        type: 'flagged_comment',
+        message: `⚠️ Flagged comment on "${recipe.title}" by ${req.user.displayName}: "${req.body.content.substring(0, 60)}..."`,
+        link: '/admin/comments',
+        actorId: req.user._id,
+      }).catch(() => {});
+    }
+
     return created(res, { data: { comment: populated }, message: 'Comment added' });
   } catch (err) { next(err); }
 };
